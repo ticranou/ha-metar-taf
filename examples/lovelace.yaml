@@ -1,0 +1,35 @@
+# Exemple de cartes Lovelace pour LFRM, LFRK, LFRD
+# À coller dans un dashboard (mode YAML ou via "Modifier le tableau de bord" → "Ajouter une carte" → "Manuelle")
+
+views:
+  - title: Aviation
+    path: aviation
+    cards:
+      # Le Mans-Arnage (LFRM) — piste 02/20
+      - type: custom:metar-taf-card
+        entity: sensor.metar_lfrm_raw
+        runways:
+          - { name: "02/20", heading: 20 }
+        default_runway: 0
+        show_taf: true
+        show_history: true
+        theme: auto    # "dark" | "light" | "auto" (suit le thème HA)
+
+      # Caen-Carpiquet (LFRK) — pistes 13/31 et 13L/31R (gazon)
+      - type: custom:metar-taf-card
+        entity: sensor.metar_lfrk_raw
+        runways:
+          - { name: "13/31",  heading: 130 }
+          - { name: "13L/31R", heading: 130 }
+        default_runway: 0
+        show_taf: true
+        show_history: true
+
+      # Dinard-Pleurtuit (LFRD) — piste 17/35
+      - type: custom:metar-taf-card
+        entity: sensor.metar_lfrd_raw
+        runways:
+          - { name: "17/35", heading: 170 }
+        default_runway: 0
+        show_taf: true
+        show_history: true
