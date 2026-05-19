@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "METAR/TAF",
+        "description": "Saisis les codes OACI séparés par des virgules (ex. LFRM,LFRK,LFRD).",
+        "data": {
+          "stations": "Stations OACI"
+        }
+      }
+    },
+    "error": {
+      "invalid_icao": "Codes OACI invalides — chaque code doit comporter 4 lettres majuscules."
+    },
+    "abort": {
+      "already_configured": "Ces stations sont déjà configurées."
+    }
+  }
+}

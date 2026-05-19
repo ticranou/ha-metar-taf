@@ -1,0 +1,13 @@
+{
+  "domain": "metar_taf",
+  "name": "METAR/TAF",
+  "version": "0.1.0",
+  "config_flow": true,
+  "documentation": "https://github.com/ticranou/ha-metar-taf",
+  "issue_tracker": "https://github.com/ticranou/ha-metar-taf/issues",
+  "iot_class": "cloud_polling",
+  "requirements": ["metar==1.11.0"],
+  "codeowners": ["@ticranou"],
+  "dependencies": [],
+  "integration_type": "service"
+}

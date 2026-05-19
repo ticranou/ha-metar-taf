@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "METAR/TAF",
+        "description": "Enter ICAO codes separated by commas (e.g. LFRM,LFRK,LFRD).",
+        "data": {
+          "stations": "ICAO stations"
+        }
+      }
+    },
+    "error": {
+      "invalid_icao": "Invalid ICAO codes — each must be 4 uppercase letters."
+    },
+    "abort": {
+      "already_configured": "These stations are already configured."
+    }
+  }
+}
