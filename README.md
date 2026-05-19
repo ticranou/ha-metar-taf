@@ -1,72 +1,45 @@
-# metar-taf — intégration Home Assistant + custom Lovelace card
+# ha-metar-taf — intégration Home Assistant
 
-Reproduit l'affichage du site [metar-taf.com](https://metar-taf.com) directement dans Home Assistant : badge VFR/MVFR/IFR/LIFR, rose des vents avec piste orientée, anémomètre, graphique des couches nuageuses, sparklines historiques, METAR brut, TAF.
-
-Données depuis l'API publique **NOAA Aviation Weather** (`aviationweather.gov`) — gratuite, sans clé.
+Intégration HA qui récupère METAR + TAF officiels (NOAA Aviation Weather, gratuit, sans clé) pour une liste d'aéroports OACI et expose 10 sensors par station, dont un sensor `*_raw` riche en attributs (vent, couches nuageuses, ceiling, TAF, historique 24 h) consommé par la card Lovelace [metar-taf-card](https://github.com/ticranou/ha-metar-taf-card).
 
 Stations testées : **LFRM** (Le Mans-Arnage), **LFRK** (Caen-Carpiquet), **LFRD** (Dinard-Pleurtuit). Toute station OACI à 4 lettres fonctionne.
 
-## Aperçu de la structure
+## Architecture en deux dépôts
 
-```
-custom_components/metar_taf/   ← intégration Python (sensors)
-www/metar-taf-card/            ← custom card Lovelace (un seul fichier JS)
-examples/lovelace.yaml         ← cartes prêtes à coller pour LFRM/LFRK/LFRD
-```
+| Dépôt | Catégorie HACS | Rôle |
+|---|---|---|
+| **ha-metar-taf** (ce repo) | Integration | Sensors HA alimentés par NOAA |
+| [ha-metar-taf-card](https://github.com/ticranou/ha-metar-taf-card) | Lovelace (Frontend) | Card visuelle qui consomme le sensor `*_raw` |
 
-## Installation (HA en Docker via Portainer)
+Les deux sont indépendants : tu peux n'utiliser que l'intégration (par ex. pour automatisations) sans la card.
 
-> Pré-requis : tu dois pouvoir accéder au volume `/config` de ton conteneur Home Assistant (par exemple via un partage SMB, un montage bind sur l'hôte, ou la console du conteneur dans Portainer).
+## Installation
 
 ### Option A — via HACS (recommandé)
 
-> Pré-requis : [HACS](https://hacs.xyz) installé sur ton instance HA.
+> Pré-requis : [HACS](https://hacs.xyz) installé.
 
-Le repo `ticranou/ha-metar-taf` héberge à la fois l'intégration Python et la card Lovelace. HACS demande de l'ajouter **deux fois**, en deux catégories différentes :
-
-1. HACS → **Intégrations** → ⋮ (en haut à droite) → *Dépôts personnalisés*.
-   - URL : `https://github.com/ticranou/ha-metar-taf`
-   - Catégorie : **Integration**
-   - Cliquer *Ajouter*, puis chercher **METAR/TAF** dans HACS et installer.
-2. HACS → **Frontend** → ⋮ → *Dépôts personnalisés*.
-   - URL : `https://github.com/ticranou/ha-metar-taf` (la même)
-   - Catégorie : **Lovelace**
-   - Cliquer *Ajouter*, chercher **metar-taf-card** et installer.
+1. HACS → **Intégrations** → ⋮ → *Dépôts personnalisés*.
+   - URL : `https://github.com/ticranou/ha-metar-taf`, catégorie **Integration**, *Ajouter*.
+   - Chercher **METAR/TAF** dans HACS et installer.
+2. Pour la card visuelle, ajouter aussi le 2e repo :
+   - HACS → **Frontend** → ⋮ → *Dépôts personnalisés*.
+   - URL : `https://github.com/ticranou/ha-metar-taf-card`, catégorie **Lovelace**, *Ajouter*.
+   - Chercher **metar-taf-card** et installer.
 3. Redémarrer Home Assistant.
-4. Continuer à l'étape **4. Ajouter l'intégration** ci-dessous.
-
-> HACS expose la card sous `/hacsfiles/ha-metar-taf/metar-taf-card.js` et ajoute la ressource Lovelace automatiquement — tu peux sauter l'étape 5 (déclaration manuelle de la ressource) si tu installes via HACS.
+4. Continuer à *Configuration* ci-dessous.
 
 ### Option B — copie manuelle
 
-#### 1. Localiser le dossier `/config`
+1. Copier `custom_components/metar_taf/` → `/config/custom_components/metar_taf/`.
+2. (Optionnel pour la card) Récupérer `metar-taf-card.js` depuis [ha-metar-taf-card](https://github.com/ticranou/ha-metar-taf-card) et le copier dans `/config/www/metar-taf-card/metar-taf-card.js`. Ajouter ensuite la ressource Lovelace `/local/metar-taf-card/metar-taf-card.js` (type Module JavaScript).
+3. Redémarrer HA.
 
-Dans Portainer → ton conteneur HA → onglet **Inspect** ou **Volumes**, repère où `/config` est monté côté hôte (souvent `/var/lib/docker/volumes/...` ou un dossier de ton NUC type `/home/youruser/homeassistant`).
+> Au premier démarrage, HA installe la dépendance Python `metar==1.11.0` (déclarée dans `manifest.json`). ~30 s ajoutées au boot.
 
-### 2. Copier les fichiers
+## Configuration
 
-Sur l'hôte (ou via un partage), copie :
-
-```
-custom_components/metar_taf/   →  <chemin>/config/custom_components/metar_taf/
-www/metar-taf-card/            →  <chemin>/config/www/metar-taf-card/
-```
-
-Si le dossier `custom_components/` ou `www/` n'existe pas dans `/config`, crée-le.
-
-### 3. Redémarrer Home Assistant
-
-Paramètres → **Système** → **Redémarrer**.
-
-> Au premier démarrage, HA installe automatiquement la dépendance Python `metar==1.11.0` (déclarée dans `manifest.json`). Cela peut ajouter ~30 s au boot.
-
-## Étapes communes (HACS ou copie manuelle)
-
-### 4. Ajouter l'intégration
-
-Paramètres → **Appareils & services** → **+ Ajouter une intégration** → tape **METAR/TAF**.
-
-Saisis tes codes OACI séparés par des virgules, par défaut :
+*Paramètres → Appareils & services → + Ajouter une intégration → **METAR/TAF***. Saisir tes codes OACI séparés par des virgules :
 
 ```
 LFRM,LFRK,LFRD
@@ -80,43 +53,19 @@ L'intégration crée 10 entités par station :
 - `sensor.metar_<icao>_visibility`, `_ceiling`
 - `sensor.metar_<icao>_temperature`, `_dewpoint`, `_qnh`
 
-### 5. Déclarer la ressource frontend
+## Utilisation avec la card
 
-> Si tu as installé via HACS (Option A), HACS a normalement déjà ajouté la ressource pour toi sous `/hacsfiles/ha-metar-taf/metar-taf-card.js`. Vérifie dans *Tableaux de bord → Ressources* qu'elle est présente, sinon ajoute-la avec cette URL. Sinon (copie manuelle), suis les indications ci-dessous.
-
-Paramètres → **Tableaux de bord** → menu ⋮ en haut à droite → **Ressources** → **+ Ajouter une ressource**.
-
-- URL : `/local/metar-taf-card/metar-taf-card.js`
-- Type : **Module JavaScript**
-
-(Le dossier `www/` est exposé sous `/local/` par Home Assistant.)
-
-### 6. Ajouter les cartes au tableau de bord
-
-Édite ton tableau de bord et colle le contenu de [`examples/lovelace.yaml`](examples/lovelace.yaml), ou ajoute une carte manuelle :
+Voir [examples/lovelace.yaml](examples/lovelace.yaml) ou la [doc complète de la card](https://github.com/ticranou/ha-metar-taf-card).
 
 ```yaml
 type: custom:metar-taf-card
 entity: sensor.metar_lfrk_raw
 runways:
   - { name: "13/31", heading: 130 }
-  - { name: "13L/31R", heading: 130 }
 default_runway: 0
 show_taf: true
 show_history: true
 ```
-
-## Options de configuration de la card
-
-| Option | Type | Défaut | Description |
-|---|---|---|---|
-| `entity` | string | — | **Obligatoire.** Doit pointer sur un `sensor.metar_<icao>_raw`. |
-| `runways` | list | `[]` | Liste de pistes : `name` (label affiché) + `heading` (cap magnétique en degrés, 0–359). |
-| `default_runway` | int | `0` | Index de la piste sélectionnée par défaut. |
-| `show_taf` | bool | `true` | Affiche le bloc TAF sous le METAR. |
-| `show_history` | bool | `true` | Affiche les 4 sparklines historiques (24 h glissantes max). |
-| `theme` | `dark` \| `light` \| `auto` | `auto` | Force le thème ou suit celui de Home Assistant (`auto`). |
-| `combined_dial` | bool | `true` | Fusionne rose des vents + anémomètre dans un cadran unique (anneau extérieur = vitesse, disque interne = direction & piste). Mettre `false` pour revenir aux deux cadrans séparés. |
 
 ## Calcul de la catégorie de vol
 
@@ -131,13 +80,12 @@ Standard FAA, calculé à partir de la visibilité et du plafond (couche BKN/OVC
 
 ## Dépannage
 
-- **L'entité reste à `unavailable`** : vérifie le journal HA (`Paramètres → Système → Journaux`). NOAA répond avec une 204 si le code OACI n'a pas de METAR récent.
-- **La card affiche "Entité introuvable"** : vérifie le nom exact dans **Outils de développement → États**, l'ICAO est en minuscules dans l'ID d'entité.
-- **Pas de rendu visuel** : ressource Lovelace probablement non déclarée, ou cache navigateur (Ctrl+Shift+R).
-- **Pistes mal orientées** : `heading` est le cap magnétique de la piste basse (ex. piste 13/31 → 130 ; piste 04/22 → 40).
+- **L'entité reste à `unavailable`** : vérifie le journal HA. NOAA répond 204 si l'OACI n'a pas de METAR récent.
+- **La card dit "Entité introuvable"** : vérifie le nom dans *Outils de développement → États* (ICAO en minuscules dans l'ID).
+- **Pas de rendu visuel** : ressource Lovelace non déclarée, ou cache (Ctrl+Shift+R).
 
 ## Limites connues (v0.1)
 
-- Pas de prévisions horaires graphiques (seulement le METAR courant + le TAF en texte).
-- Sparklines limitées à l'historique en mémoire de l'intégration (perdu au redémarrage HA). Pour un historique long terme, utilise les sensors individuels avec le recorder HA.
-- Le parser TAF ne fait que segmenter sur FM/BECMG/TEMPO/PROB ; les périodes sont affichées en brut.
+- Pas de prévisions horaires graphiques (METAR courant + TAF brut uniquement).
+- Sparklines limitées à l'historique en mémoire (perdu au redémarrage HA). Pour un historique long terme, utilise les sensors individuels avec le recorder HA.
+- Parser TAF basique : segmentation sur FM/BECMG/TEMPO/PROB, périodes affichées en brut.
